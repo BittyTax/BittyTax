@@ -961,6 +961,7 @@ class CoinGecko(DataSourceBase):
             Decimal(repr(json_resp["market_data"]["current_price"][quote.lower()]))
             if "market_data" in json_resp
             and "current_price" in json_resp["market_data"]
+            and json_resp["market_data"]["current_price"] is not None
             and quote.lower() in json_resp["market_data"]["current_price"]
             else None
         )
