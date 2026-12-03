@@ -22,6 +22,7 @@ The new `price_via_btc` config option may not exist in your config file. If it i
 - Kraken parser: value fees paid in Kraken fee credits (KFEE) at their fixed 0.01 USD value.
 - Price tool: Rate-limit was not sleeping unless running in debug.
 - Accounting tool: fixed `audit_hide_empty` filtering of empty wallet balances after staking support was added, preserving non-zero staked balances. ([#507](https://github.com/BittyTax/BittyTax/issues/507))
+- Price tool: handle null CoinGecko current prices without crashing, allowing fallback to another data source. ([#515](https://github.com/BittyTax/BittyTax/issues/515))
 ### Added
 - Coinbase parser: added "Cash to Savings", "Savings to Cash", "Interest payout" and "Retail Simple Dust" transaction types.
 - Exodus parser: added new export format. ([#467](https://github.com/BittyTax/BittyTax/issues/467))
