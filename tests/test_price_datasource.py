@@ -1,6 +1,7 @@
 # pylint: disable=protected-access
 
 from datetime import datetime
+from decimal import Decimal
 from typing import Dict, List, Optional, Type
 from unittest.mock import Mock, call
 
@@ -8,7 +9,7 @@ import pytest
 import requests
 from requests.structures import CaseInsensitiveDict
 
-from bittytax.bt_types import AssetSymbol, QuoteSymbol, Timestamp
+from bittytax.bt_types import AssetId, AssetName, AssetSymbol, QuoteSymbol, Timestamp
 from bittytax.config import config
 from bittytax.price.datasource import (
     BittyTaxAPI,
@@ -192,6 +193,33 @@ def test_provider_configured_rate_is_instance_scoped(
 def test_provider_class_default_initializes_instance(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delitem(config.config, "coinstats_api_key", raising=False)
     assert CoinStats().rate_limit == CoinStats.RATE_LIMIT == 2
+
+
+@pytest.mark.parametrize(
+    "current_price,expected",
+    [(None, None), ({"gbp": 1.25}, Decimal("1.25"))],
+)
+def test_coingecko_get_latest_handles_null_current_price(
+    monkeypatch: pytest.MonkeyPatch,
+    current_price: Optional[Dict[str, float]],
+    expected: Optional[Decimal],
+) -> None:
+    monkeypatch.setitem(config.config, "data_source_select", {})
+    monkeypatch.setattr(CoinGecko, "_load_ids", lambda self: {})
+    monkeypatch.setattr(CoinGecko, "_load_prices", lambda self: None)
+    source = CoinGecko()
+    asset = AssetSymbol("ITC")
+    source.assets[asset] = {
+        "asset_id": AssetId("gartner-inc-coinbase-tokenized-stock"),
+        "name": AssetName("Gartner, Inc. (Coinbase Tokenized Stock)"),
+    }
+    monkeypatch.setattr(
+        source,
+        "_get_json",
+        lambda _url: {"market_data": {"current_price": current_price}},
+    )
+
+    assert source.get_latest(asset, QuoteSymbol("GBP")) == expected
 
 
 @pytest.mark.parametrize("reset", [None, "2027-01-01T00:00:00+00:00"])
