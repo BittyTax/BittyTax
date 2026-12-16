@@ -24,6 +24,15 @@ def parse_revolut(data_row: "DataRow", parser: DataParser, **_kwargs: Unpack[Par
     row_dict = data_row.row_dict
     data_row.timestamp = DataParser.parse_timestamp(row_dict["Date"], tz=config.local_timezone)
 
+    # Fiat exchanges have one row per currency and no crypto quantity or price.
+    if (
+        row_dict["Type"] in ("Buy", "Sell")
+        and row_dict["Symbol"] in config.fiat_list
+        and not row_dict["Quantity"]
+        and not row_dict["Price"]
+    ):
+        return
+
     value = _get_fiat_value(row_dict["Value"], data_row.timestamp)
     fee_value = _get_fiat_value(row_dict["Fees"], data_row.timestamp)
 
