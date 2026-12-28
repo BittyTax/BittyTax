@@ -6,6 +6,7 @@ from bittytax.conv.parsers.kraken import (
     ALT_ASSETS,
     QUOTE_ASSETS,
     STAKED_SUFFIX,
+    _normalise_asset,
     _split_trading_pair,
 )
 
@@ -53,3 +54,9 @@ def test_split_trading_pair() -> None:
                 assert bt_quote is not None
 
                 assert bt_base + "/" + bt_quote == wsname or bt_base == base and bt_quote == quote
+
+
+def test_normalise_asset() -> None:
+    assert _normalise_asset("XXBT") == "BTC"
+    assert _normalise_asset("NANO") == "XNO"
+    assert _split_trading_pair("NANOEUR") == ("NANO", "EUR")
