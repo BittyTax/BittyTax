@@ -702,6 +702,9 @@ def _normalise_asset(asset: str) -> str:
     if asset == "XBT":
         return "BTC"
 
+    if asset == "NANO":
+        return "XNO"
+
     for suffix in sorted(STAKED_SUFFIX, reverse=True):
         if asset.endswith(suffix):
             return asset[: -len(suffix)]

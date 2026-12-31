@@ -20,6 +20,7 @@ The new `price_via_btc` config option may not exist in your config file. If it i
 - KuCoin parser: allow the new "Account Mode" column in Spot Orders exports.
 - Kraken parser: sum multi-wallet (spot + earn) legs of a trade instead of overwriting them, which previously under-reported the disposal quantity.
 - Kraken parser: value fees paid in Kraken fee credits (KFEE) at their fixed 0.01 USD value.
+- Kraken parser: normalise Nano (`NANO`) to `XNO`, so it matches the Nault parser and price data sources. ([#522](https://github.com/BittyTax/BittyTax/issues/522))
 - Price tool: Rate-limit was not sleeping unless running in debug.
 - Accounting tool: fixed `audit_hide_empty` filtering of empty wallet balances after staking support was added, preserving non-zero staked balances. ([#507](https://github.com/BittyTax/BittyTax/issues/507))
 - Price tool: handle null CoinGecko current prices without crashing, allowing fallback to another data source. ([#515](https://github.com/BittyTax/BittyTax/issues/515))
