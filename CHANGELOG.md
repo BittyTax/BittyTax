@@ -70,6 +70,7 @@ The new `price_via_btc` config option may not exist in your config file. If it i
 - Config: added `coinstats_api_key` optional parameter, used to specify the API key for CoinStats data source.
 - Price tool: BittyTaxAPI supports optional API key authentication and adapts to rate-limit headers.
 - Coinbase parser: added the transaction history format with sender and recipient addresses, and Raise Offering transaction types. ([#512](https://github.com/BittyTax/BittyTax/issues/512))
+- Accounting tool: added `--year-end-balances` option, shows wallet balances as of the end of the tax year specified with `-ty`.
 ### Changed
 - Config: fiat_income to True.
 - Price tool: CoinDesk API deprecated.

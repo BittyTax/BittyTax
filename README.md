@@ -373,6 +373,12 @@ The audit log contains a worksheet per asset, showing the individual balance cha
 
 You can see an example audit report [here](https://github.com/BittyTax/BittyTax/blob/master/data/BittyTax_Audit_Report.pdf) and audit log [here](https://github.com/BittyTax/BittyTax/blob/master/data/BittyTax_Audit_Log.xlsx).
 
+By default the wallet balances and asset balances are the final balances of all imported transaction records. If you only want the balances as of the end of a specific tax year you can do this using the `--year-end-balances` option in combination with `-ty`.
+
+    bittytax <filename> -ty 2023 --year-end-balances
+
+When used with `--audit`, the Excel audit log is limited to the same period.
+
 #### Tax Report
 By default, tax reports are produced for all years which contain taxable events.
 

@@ -1,4 +1,5 @@
 <h2>Wallet Balances</h2>
+{% if audit.snapshot_date %}<p>Balances as of {{ audit.snapshot_date|datefilter }}</p>{% endif %}
 {% for wallet in audit.wallets|sort %}
     <h3>{{ wallet }}</h3>
     <table repeat="1" class="asset-table">
@@ -35,7 +36,7 @@
         <th align="right">Balance</th>
         <th align="right">Transfers Mismatch</th>
     </tr>
-    {% for asset, audit_totals in audit.totals.items()|sort|audittotalsfilter %}
+    {% for asset, audit_totals in audit.totals_display.items()|sort|audittotalsfilter %}
         <tr>
             <td>{{ asset }}</td>
             {% if audit_totals.total >= 0 %}
@@ -54,7 +55,7 @@
         <th align="right">Balance</th>
         <th align="right"></th>
     </tr>
-    {% for asset, audit_totals in audit.totals.items()|sort|audittotalsfilter(fiat_only=True) %}
+    {% for asset, audit_totals in audit.totals_display.items()|sort|audittotalsfilter(fiat_only=True) %}
         <tr>
             <td>{{ asset }}</td>
             {% if audit_totals.total >= 0 %}
