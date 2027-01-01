@@ -298,7 +298,10 @@ class ReportLog:
 
     def _audit(self, audit: AuditRecords) -> None:
         print(f"{H1}Audit{_H1}")
-        print(f"{Fore.CYAN}Wallet Balances")
+        if audit.snapshot_date:
+            print(f"{Fore.CYAN}Wallet Balances (as of {audit.snapshot_date:%d/%m/%Y})")
+        else:
+            print(f"{Fore.CYAN}Wallet Balances")
         for wallet in sorted(audit.wallets, key=str.lower):
             print(
                 f'\n{Fore.YELLOW}{"Wallet":<30} {"Asset":<{self.MAX_SYMBOL_LEN}} '
@@ -319,7 +322,9 @@ class ReportLog:
             f'\n{Fore.YELLOW}{"Asset":<{self.MAX_SYMBOL_LEN}} {"Balance":>25} '
             f'{"Transfers Mismatch":>25}'
         )
-        for asset, audit_totals in sorted(filter(self.filter_audit_totals, audit.totals.items())):
+        for asset, audit_totals in sorted(
+            filter(self.filter_audit_totals, audit.totals_display.items())
+        ):
             print(
                 f"{Fore.WHITE}{asset:<{self.MAX_SYMBOL_LEN}} "
                 f"{Fore.RED if audit_totals.total < 0 else Fore.WHITE}"
@@ -331,7 +336,8 @@ class ReportLog:
         print(f'\n{Fore.YELLOW}{"Asset":<{self.MAX_SYMBOL_LEN}} {"Balance":>25}')
         for asset, audit_totals in sorted(
             filter(
-                lambda pair: self.filter_audit_totals(pair, fiat_only=True), audit.totals.items()
+                lambda pair: self.filter_audit_totals(pair, fiat_only=True),
+                audit.totals_display.items(),
             )
         ):
             print(

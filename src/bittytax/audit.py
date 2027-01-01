@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # (c) Nano Nano Ltd 2019
 
+import datetime
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Dict, List, Optional
@@ -49,10 +50,16 @@ class ComparePoolFail(TypedDict):  # pylint: disable=too-few-public-methods
 
 
 class AuditRecords:
-    def __init__(self, transaction_records: List[TransactionRecord]) -> None:
+    def __init__(
+        self,
+        transaction_records: List[TransactionRecord],
+        snapshot_date: Optional[datetime.date] = None,
+    ) -> None:
         self.wallets: Dict[Wallet, Dict[AssetSymbol, AuditWallet]] = {}
         self.totals: Dict[AssetSymbol, AuditTotals] = {}
+        self.totals_display = self.totals
         self.audit_log: Dict[AssetSymbol, List[AuditLogEntry]] = {}
+        self.snapshot_date = snapshot_date
         self.failures: List[ComparePoolFail] = []
 
         if config.debug:
@@ -83,6 +90,11 @@ class AuditRecords:
                 self._audit_log(
                     tr.fee.asset, tr.wallet, None, -abs(tr.fee.quantity), TrRecordPart.FEE, tr
                 )
+
+        if self.snapshot_date is not None:
+            self.wallets = self._snapshot_wallets(transaction_records, self.snapshot_date)
+            self._snapshot_audit_log(self.snapshot_date)
+            self.totals_display = self._snapshot_totals(transaction_records, self.snapshot_date)
 
         if config.debug:
             print(f"{Fore.CYAN}audit: final balances by wallet")
@@ -217,6 +229,77 @@ class AuditRecords:
             self.audit_log[asset] = []
 
         self.audit_log[asset].append(audit_log_entry)
+
+    def _snapshot_wallets(
+        self,
+        transaction_records: List[TransactionRecord],
+        snapshot_date: datetime.date,
+    ) -> Dict[Wallet, Dict[AssetSymbol, AuditWallet]]:
+        wallets: Dict[Wallet, Dict[AssetSymbol, AuditWallet]] = {}
+
+        def wallet_entry(wallet: Wallet, asset: AssetSymbol) -> AuditWallet:
+            wallets.setdefault(wallet, {}).setdefault(asset, AuditWallet())
+            return wallets[wallet][asset]
+
+        for tr in sorted(
+            (tr for tr in transaction_records if tr.timestamp.date() <= snapshot_date),
+            key=lambda tr: tr.timestamp,
+        ):
+            if tr.buy:
+                entry = wallet_entry(tr.wallet, tr.buy.asset)
+                entry.balance += tr.buy.quantity
+                if tr.buy.t_type is TrType.UNSTAKE:
+                    entry.staked -= tr.buy.quantity
+
+            if tr.sell:
+                entry = wallet_entry(tr.wallet, tr.sell.asset)
+                entry.balance -= tr.sell.quantity
+                if tr.sell.t_type is TrType.STAKE:
+                    entry.staked += tr.sell.quantity
+
+            if tr.fee:
+                wallet_entry(tr.wallet, tr.fee.asset).balance -= tr.fee.quantity
+
+        return wallets
+
+    def _snapshot_totals(
+        self, transaction_records: List[TransactionRecord], snapshot_date: datetime.date
+    ) -> Dict[AssetSymbol, AuditTotals]:
+        totals: Dict[AssetSymbol, AuditTotals] = {}
+
+        def totals_entry(asset: AssetSymbol) -> AuditTotals:
+            totals.setdefault(asset, AuditTotals())
+            return totals[asset]
+
+        for tr in (tr for tr in transaction_records if tr.timestamp.date() <= snapshot_date):
+            if tr.buy:
+                asset_totals = totals_entry(tr.buy.asset)
+                if tr.buy.t_type is TrType.DEPOSIT and tr.buy.is_crypto():
+                    asset_totals.transfers_mismatch += tr.buy.quantity
+                if tr.buy.t_type is not TrType.UNSTAKE:
+                    asset_totals.total += tr.buy.quantity
+
+            if tr.sell:
+                asset_totals = totals_entry(tr.sell.asset)
+                if tr.sell.t_type is TrType.WITHDRAWAL and tr.sell.is_crypto():
+                    asset_totals.transfers_mismatch -= tr.sell.quantity
+                if tr.sell.t_type is not TrType.STAKE:
+                    asset_totals.total -= tr.sell.quantity
+
+            if tr.fee:
+                totals_entry(tr.fee.asset).total -= tr.fee.quantity
+
+        return totals
+
+    def _snapshot_audit_log(self, snapshot_date: datetime.date) -> None:
+        for asset in list(self.audit_log):
+            self.audit_log[asset] = [
+                entry
+                for entry in self.audit_log[asset]
+                if entry.t_record.timestamp.date() <= snapshot_date
+            ]
+            if not self.audit_log[asset]:
+                self.audit_log.pop(asset)
 
     def _prune_empty(self) -> None:
         for wallet in list(self.wallets):
