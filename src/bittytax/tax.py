@@ -879,19 +879,27 @@ class CalculateCapitalGains:
                 self.cgt_estimate, self.totals["gain"], self.cgt_estimate["allowance"]
             )
         else:
+            # A net loss in one part of the year reduces the gains in the other part
+            gain_before = self.split_totals["gain_before"]
+            gain_after = self.split_totals["gain_after"]
+            if gain_before < 0 or gain_after < 0:
+                net_gain = gain_before + gain_after
+                if gain_before > gain_after:
+                    gain_before, gain_after = net_gain, Decimal(0)
+                else:
+                    gain_before, gain_after = Decimal(0), net_gain
+
             # Use the allowance for gains on or after the split date first
             self._tax_estimate_cgt2(
                 self.cgt_estimate_split,
-                self.split_totals["gain_after"],
+                gain_after,
                 self.cgt_estimate_split["allowance"],
             )
             # Use any remaining allowance for gains before the split date
             remaining_allowance = (
                 self.cgt_estimate_split["allowance"] - self.cgt_estimate_split["allowance_used"]
             )
-            self._tax_estimate_cgt2(
-                self.cgt_estimate, self.split_totals["gain_before"], remaining_allowance
-            )
+            self._tax_estimate_cgt2(self.cgt_estimate, gain_before, remaining_allowance)
 
     def _tax_estimate_cgt2(
         self, cgt_estimate: CapitalGainsReportEstimate, gain: Decimal, allowance: Decimal
